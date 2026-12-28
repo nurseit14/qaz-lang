@@ -36,6 +36,10 @@ def қалтасы(жол):
     return _os.path.dirname(жол)
 
 
+def жой(жол):
+    _os.remove(жол)
+
+
 def көшір(қайдан, қайда):
     _shutil.copy(қайдан, қайда)
 

@@ -205,6 +205,12 @@ class Адам:
         _КҮЙ["опт"] = self._опт
         self._шектелді = False
 
+    def күйді_сақта(self, жол):
+        _torch.save(self._опт.state_dict(), жол)
+
+    def күйді_жүкте(self, жол):
+        self._опт.load_state_dict(_torch.load(жол, map_location=құрылғы))
+
     def қарқынды_қой(self, мән):
         for топ in self._опт.param_groups:
             топ["lr"] = мән
