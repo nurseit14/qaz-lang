@@ -68,6 +68,7 @@ ATTR_HELPER = "__qaz_attr__"
 BINOPS = {
     "+": ast.Add, "-": ast.Sub, "*": ast.Mult, "/": ast.Div, "//": ast.FloorDiv,
     "%": ast.Mod, "@": ast.MatMult, "**": ast.Pow,
+    "&": ast.BitAnd, "|": ast.BitOr, "^": ast.BitXor, "<<": ast.LShift, ">>": ast.RShift,
 }
 AUGOPS = {op + "=": cls for op, cls in BINOPS.items()}
 CMPOPS = {"<": ast.Lt, ">": ast.Gt, "==": ast.Eq, "!=": ast.NotEq, "<=": ast.LtE, ">=": ast.GtE}
@@ -590,7 +591,10 @@ class Parser:
         return self._binary({"^": ast.BitXor}, self.bitand)
 
     def bitand(self):
-        return self._binary({"&": ast.BitAnd}, self.arith)
+        return self._binary({"&": ast.BitAnd}, self.shift)
+
+    def shift(self):
+        return self._binary({"<<": ast.LShift, ">>": ast.RShift}, self.arith)
 
     def arith(self):
         return self._binary({"+": ast.Add, "-": ast.Sub}, self.term)

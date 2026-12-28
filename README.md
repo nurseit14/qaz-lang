@@ -30,6 +30,9 @@ BPE-токенизатором, циклом обучения и генерац�
 | Модель | `казахллм/модель.qaz` | GPT: эмбеддинги, causal multi-head attention, MLP, LayerNorm, общие веса входа и выхода |
 | Токенизатор | `казахллм/токенизатор.qaz` | BPE с нуля: сам учится делить слова на корни и окончания |
 | Обучение | `казахллм/оқыту.qaz` | warmup + cosine LR, накопление градиента, mixed precision, чекпоинты, лимит времени |
+| Очистка данных | `казахллм/тазалағыш.qaz` | Фильтры качества (Gopher/C4/FineWeb, адаптированы под казахский), удаление email и телефонов, MinHash |
+| Дедупликация | `казахллм/қайталанбас.qaz` | Поиск почти-дублей между всеми источниками: LSH 14×8 + распространение минимальной метки в numpy |
+| Токенизация v2 | `казахллм/токендеу.qaz` | BPE на очищенных данных + деконтаминация по 13-граммам KazMMLU, Belebele, SIB-200 |
 
 Код модели не зависит от движка: один и тот же `модель.qaz` работает и на своём автограде (`QAZ_BACKEND=өз`),
 и на PyTorch (`QAZ_BACKEND=алау`). На одинаковых весах оба движка дают **одинаковые loss и градиенты**
@@ -93,5 +96,26 @@ KazakhLLM — a GPT with its own BPE tokenizer, trained on open Kazakh text on a
 
 ## Данные
 
-* [Казахская Википедия](https://huggingface.co/datasets/wikimedia/wikipedia) (снимок 2023-11-01), CC BY-SA
-* [CC-100](https://data.statmt.org/cc-100/), казахская часть
+**v1** (первая модель, 34M параметров, val loss 2.82): казахская Википедия + CC-100, 250 млн токенов.
+В сгенерированном тексте много меню сайтов, госновостей и планов уроков, поэтому сделан v2.
+
+**v2**: конвейер в три этапа, весь на Qaz.
+
+1. `жинау.qaz`: каждый источник отдельно. Нормализация NFC, латинская «i» внутри казахских слов → «і»,
+   удаление email и телефонов, удаление мусорных строк (меню, «Басты жаңалықтар», соцсети),
+   проверка языка по буквам (доля «әғқңөұүһі» и «іқұғ» отличает казахский от русского, кыргызского и татарского),
+   фильтры повторов Gopher, точные дубли по MD5, MinHash-подписи.
+   Пороги проверены на настоящем казахском тексте (FLORES/Belebele: 100% проходит).
+2. `қайталанбас.qaz`: почти-дубли между всеми источниками. Из каждой группы остаётся документ
+   из более качественного источника (Википедия > книги > FineWeb-2 > новости > HPLT > MADLAD > mC4).
+3. `токендеу.qaz`: токенизатор на очищенных данных, удаление документов, пересекающихся с тестами
+   (KazMMLU, Belebele, SIB-200), запись `оқу.bin`/`тексеру.bin`.
+
+Источники: [Wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia),
+[FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
+[HPLT 2.0](https://huggingface.co/datasets/HPLT/HPLT2.0_cleaned),
+[MADLAD-400](https://huggingface.co/datasets/allenai/MADLAD-400),
+[mC4](https://huggingface.co/datasets/allenai/c4),
+[MDBKD](https://huggingface.co/datasets/kz-transformers/multidomain-kazakh-dataset) (книги и новости),
+по желанию [CulturaX](https://huggingface.co/datasets/uonlp/CulturaX) и [CC-100](https://data.statmt.org/cc-100/).
+Ноутбуки: `kaggle_3_жинау.ipynb` (по источникам, параллельно), `kaggle_4_токендеу.ipynb`.

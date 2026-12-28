@@ -39,6 +39,18 @@ from .parser import METHOD_NAMES, ATTR_HELPER
 _BUILTIN_TYPES = frozenset([list, dict, set, frozenset, str, tuple, bytes])
 
 
+_KW_NAMES = {"кілт": "key", "кері": "reverse", "әдепкі": "default"}
+
+
+def _kazakh_kwargs(func):
+    """Кірістірілген функциялардың атаулы аргументтерін қазақша беру: сұрыпта(т, кілт=..., кері=шын)."""
+    def wrapper(*args, **kwargs):
+        return func(*args, **{_KW_NAMES.get(k, k): v for k, v in kwargs.items()})
+    wrapper.__name__ = func.__name__
+    wrapper.__doc__ = func.__doc__
+    return wrapper
+
+
 def _qaz_attr(obj, name):
     if type(obj) in _BUILTIN_TYPES:
         return getattr(obj, METHOD_NAMES[name])
@@ -63,14 +75,14 @@ QAZ_BUILTINS = {
     "жол": _zhol,
     "логикалық": bool,
     "қосынды": sum,
-    "ең_үлкен": max,
-    "ең_кіші": min,
+    "ең_үлкен": _kazakh_kwargs(max),
+    "ең_кіші": _kazakh_kwargs(min),
     "модуль_мәні": abs,
     "дөңгелекте": round,
     "дәреже": pow,
     "нөмірле": enumerate,
     "жұпта": zip,
-    "сұрыпта": sorted,
+    "сұрыпта": _kazakh_kwargs(sorted),
     "кері": reversed,
     "бейнеле": map,
     "сүзгі": filter,
@@ -96,6 +108,7 @@ QAZ_BUILTINS = {
     "айнымалылары": vars,
     "кесінді_жаса": slice,
     "сөздік_түрі": dict,
+    "жол_түрі": str,
     # Қателер
     "Қателік": Exception,
     "МәнҚатесі": ValueError,
