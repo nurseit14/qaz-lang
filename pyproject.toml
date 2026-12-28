@@ -14,7 +14,6 @@ authors = [{ name = "Nurseiit" }]
 keywords = ["kazakh", "programming-language", "interpreter", "autograd", "llm", "қазақ"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Natural Language :: Kazakh",
     "Topic :: Software Development :: Interpreters",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Intended Audience :: Education",
