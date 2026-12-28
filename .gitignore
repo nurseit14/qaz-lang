@@ -5,3 +5,6 @@ __pycache__/
 *.npz
 *.bin
 .pytest_cache/
+dist/
+build/
+*.egg-info/

@@ -50,15 +50,16 @@ BPE-токенизатором, циклом обучения и генерац�
 
 Методы встроенных типов тоже казахские: `тізім.соңына_қос(х)`, `мәтін.бөлшекте()`, `сөздік.ал(к, 0)`, `"-".біріктір(…)`.
 
-## Запуск
+## Установка и запуск
 
 ```bash
-pip install numpy            # + torch для GPU-движка, pyarrow для данных
-python -m qaz examples/сәлем.qaz
-python -m qaz --питон examples/сәлем.qaz     # показать, во что транслируется код
-python -m qaz                                # интерактивный режим
-python -m pytest tests
+pip install qaz-lang              # pip install "qaz-lang[gpu]" — с PyTorch-движком
+qaz examples/сәлем.qaz
+qaz --питон examples/сәлем.qaz    # показать, во что транслируется код
+qaz                               # интерактивный режим
 ```
+
+Из исходников: `pip install -e ".[test]"` и `python -m pytest tests`.
 
 Обучение KazakhLLM: два ноутбука Kaggle: [`kaggle_1_деректер.ipynb`](казахллм/kaggle_1_деректер.ipynb) (данные, без GPU) и [`kaggle_2_оқыту.ipynb`](казахллм/kaggle_2_оқыту.ipynb) (обучение на T4, ~4 запуска по 10.5 часов с продолжением):
 
@@ -75,6 +76,20 @@ python -m qaz жаса.qaz --бастама="Абай Құнанбайұлы"
 Это не ChatGPT. Модель на 111 млн параметров, обученная за ~40 часов на одной T4, пишет связный по форме
 казахский текст в стиле Википедии и новостей, но путает факты и не умеет отвечать на вопросы.
 Ценность проекта в другом: язык, автоград, токенизатор и трансформер сделаны с нуля и проверены.
+
+## Похожие проекты
+
+Языки с казахскими ключевыми словами делали и раньше: например, язык школьника НИШ Костаная Дамира Сарбасова
+([24.kz, 2024](https://24.kz/ru/news/social/680221-yazyk-programmirovaniya-na-kazakhskom-razrabotal-shkolnik-iz-kostanaya)),
+рассчитанный на обучение программированию. Qaz отличается тем, что открыт и служит инструментом для настоящего ML:
+на нём написаны автоград, трансформер, токенизатор и обучение LLM.
+
+## English summary
+
+Qaz is a small programming language where everything — keywords, built-ins, method names and error messages —
+is in Kazakh (Cyrillic). It compiles to Python bytecode via its own lexer/parser → Python AST. On top of it:
+a reverse-mode autograd written in Qaz (gradient-checked), a PyTorch backend with the same Kazakh API, and
+KazakhLLM — a GPT with its own BPE tokenizer, trained on open Kazakh text on a free Kaggle T4.
 
 ## Данные
 

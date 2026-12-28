@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qaz-lang"
+version = "0.1.0"
+description = "Qaz: қазақша бағдарламалау тілі. A programming language with Kazakh keywords, its own autograd and a GPT written in it"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nurseiit" }]
+keywords = ["kazakh", "programming-language", "interpreter", "autograd", "llm", "қазақ"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Kazakh",
+    "Topic :: Software Development :: Interpreters",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Intended Audience :: Education",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+gpu = ["torch>=2.1"]
+data = ["pyarrow>=14"]
+test = ["pytest>=7"]
+
+[project.scripts]
+qaz = "qaz.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/nurseit14/qaz"
+Source = "https://github.com/nurseit14/qaz"
+
+[tool.setuptools]
+packages = ["qaz", "qaz.кітапхана"]
+
+[tool.setuptools.package-data]
+"qaz.кітапхана" = ["*.qaz"]
