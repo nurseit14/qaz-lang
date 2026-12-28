@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+деректер/
+нәтиже/
+*.npz
+*.bin
+.pytest_cache/
