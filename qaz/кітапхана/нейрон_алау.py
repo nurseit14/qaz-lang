@@ -4,6 +4,7 @@
 коды өзгеріссіз екі қозғалтқышта да орындалады.
 """
 import contextlib
+import os as _os
 
 import numpy as _np
 import torch as _torch
@@ -11,7 +12,20 @@ import torch.nn as _nn
 import torch.nn.functional as _F
 
 қозғалтқыш = "алау"
-құрылғы = "cuda" if _torch.cuda.is_available() else "cpu"
+
+# ---- бірнеше GPU (torchrun арқылы іске қосылса) ----
+# torchrun әр GPU-ға бір процесс ашады және WORLD_SIZE, RANK, LOCAL_RANK айнымалыларын береді.
+процестер_саны = int(_os.environ.get("WORLD_SIZE", "1"))
+процесс_нөмірі = int(_os.environ.get("RANK", "0"))
+_жергілікті = int(_os.environ.get("LOCAL_RANK", "0"))
+_GPU = _torch.cuda.is_available()
+if процестер_саны > 1:
+    import torch.distributed as _dist
+    if _GPU:
+        _torch.cuda.set_device(_жергілікті)
+    _dist.init_process_group("nccl" if _GPU else "gloo")
+құрылғы = (f"cuda:{_жергілікті}" if процестер_саны > 1 else "cuda") if _GPU else "cpu"
+басты_ма = процесс_нөмірі == 0     # журнал жазу мен сақтауды тек басты процесс істейді
 
 
 # ---- torch.Tensor-ға қазақша әдістер ----
@@ -201,7 +215,7 @@ class Адам:
             {"params": [п for п in параметрлер if п.dim() < 2], "weight_decay": 0.0},
         ]
         self._опт = _torch.optim.AdamW(топтар, lr=оқу_қарқыны, betas=(бета1, бета2), eps=эпсилон,
-                                       fused=құрылғы == "cuda")
+                                       fused=_GPU)
         _КҮЙ["опт"] = self._опт
         self._шектелді = False
 
@@ -237,7 +251,7 @@ def градиентті_шекте(параметрлер, ең_көп_норм
 @contextlib.contextmanager
 def аралас_дәлдік():
     """GPU-да bfloat16/float16 аралас дәлдік (жылдамырақ, жад аз)."""
-    if құрылғы != "cuda":
+    if not _GPU:
         yield
         return
     if _КҮЙ["түрі"] is None:
@@ -255,7 +269,7 @@ def бума_ал(токендер, бума, ұзындық_т):
     х = _np.stack([_np.asarray(токендер[б:б + ұзындық_т], dtype=_np.int64) for б in басы])
     у = _np.stack([_np.asarray(токендер[б + 1:б + 1 + ұзындық_т], dtype=_np.int64) for б in басы])
     х, у = _torch.from_numpy(х), _torch.from_numpy(у)
-    if құрылғы == "cuda":
+    if _GPU:
         return х.pin_memory().to(құрылғы, non_blocking=True), у.pin_memory().to(құрылғы, non_blocking=True)
     return х, у
 
@@ -265,5 +279,49 @@ def ықтималдықтар(логиттер):
 
 
 def тұқым(сан):
+    # Модель салмақтары барлық процесте бірдей болуы үшін torch тұқымы ортақ; ал бумалар әр процесте
+    # әртүрлі болуы керек, сондықтан numpy тұқымына процесс нөмірі қосылады.
     _torch.manual_seed(сан)
-    _np.random.seed(сан)
+    _np.random.seed(сан + процесс_нөмірі)
+
+
+# ---- бірнеше GPU-мен оқыту (DDP) ----
+def үлестір(модель):
+    """Модельді DistributedDataParallel-ға орау: кері таратудан кейін градиенттер барлық GPU
+    арасында орташаланады. Бір GPU болса, модельді өзгеріссіз қайтарады."""
+    if процестер_саны == 1:
+        return модель
+    from torch.nn.parallel import DistributedDataParallel
+    return DistributedDataParallel(модель, device_ids=[_жергілікті] if _GPU else None,
+                                   broadcast_buffers=False)
+
+
+def синхрондаусыз(модель, керек):
+    """Градиент жинақтаудың аралық қадамдарында GPU-лар арасындағы алмасуды өткізіп жіберу."""
+    if керек and процестер_саны > 1 and hasattr(модель, "no_sync"):
+        return модель.no_sync()
+    return contextlib.nullcontext()
+
+
+def орташа_мән(сан):
+    """Барлық процестегі санның орташасы (журнал үшін)."""
+    if процестер_саны == 1:
+        return сан
+    т = _torch.tensor([float(сан)], device=құрылғы)
+    _dist.all_reduce(т)
+    return т.item() / процестер_саны
+
+
+def бәрінде_ме(шарт):
+    """Кез келген процесте шарт шын болса, бәрінде шын (мысалы, уақыт шегі: бәрі бірге тоқтайды)."""
+    if процестер_саны == 1:
+        return bool(шарт)
+    т = _torch.tensor([1.0 if шарт else 0.0], device=құрылғы)
+    _dist.all_reduce(т, op=_dist.ReduceOp.MAX)
+    return т.item() > 0
+
+
+def аяқта():
+    if процестер_саны > 1:
+        _dist.barrier()
+        _dist.destroy_process_group()
