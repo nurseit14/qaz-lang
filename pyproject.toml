@@ -30,8 +30,8 @@ test = ["pytest>=7"]
 qaz = "qaz.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/nurseit14/qaz"
-Source = "https://github.com/nurseit14/qaz"
+Homepage = "https://github.com/nurseit14/qaz-lang"
+Source = "https://github.com/nurseit14/qaz-lang"
 
 [tool.setuptools]
 packages = ["qaz", "qaz.кітапхана"]
